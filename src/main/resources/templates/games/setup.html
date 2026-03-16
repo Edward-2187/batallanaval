@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Preparación de partida</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            color: #ffffff;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0d2b06, #65e419, #054302);
+            background-attachment: fixed;
+        }
+        .container {
+            max-width: 1250px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: rgba(8, 28, 58, 0.88);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.35);
+            margin-bottom: 24px;
+            backdrop-filter: blur(6px);
+        }
+
+        .card h1, .card h2, .card h3 {
+            margin-top: 0;
+            color: #ffffff;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 480px 1fr;
+            gap: 24px;
+        }
+
+        .board-wrapper {
+            margin-top: 18px;
+            background: rgba(0, 119, 182, 0.18);
+            border-radius: 18px;
+            padding: 16px;
+            border: 1px solid rgba(255,255,255,0.12);
+            overflow-x: auto;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(10, 42px);
+            gap: 5px;
+            justify-content: start;
+        }
+
+        .cell {
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #4cc9f0, #0077b6);
+            cursor: pointer;
+            user-select: none;
+            font-size: 11px;
+            color: rgba(255,255,255,0.8);
+            font-weight: 600;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+        }
+
+        .cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(76, 201, 240, 0.5);
+        }
+
+        .cell.ship {
+            background: linear-gradient(180deg, #6c757d, #343a40);
+            color: transparent;
+            border: 1px solid rgba(255,255,255,0.18);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+        }
+
+        .cell.preview {
+            background: linear-gradient(180deg, #90e0ef, #48cae4);
+        }
+
+        .cell.invalid {
+            background: linear-gradient(180deg, #ff6b6b, #c1121f);
+        }
+
+        .ships {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .ship-btn {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.08);
+            color: white;
+            cursor: pointer;
+            transition: 0.2s ease;
+            font-weight: 600;
+        }
+
+        .ship-btn:hover {
+            background: rgba(255,255,255,0.16);
+        }
+
+        .ship-btn.selected {
+            background: #00b4d8;
+            color: #001d3d;
+            border-color: #90e0ef;
+        }
+
+        .ship-btn.used {
+            opacity: .45;
+            text-decoration: line-through;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        label {
+            font-weight: 600;
+        }
+
+        select {
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: none;
+            outline: none;
+            background: #eaf8ff;
+            color: #0b2545;
+            font-weight: 600;
+            margin-left: 6px;
+        }
+
+        .status-ok {
+            color: #52ffa8;
+            font-weight: bold;
+        }
+
+        .status-wait {
+            color: #ffd166;
+            font-weight: bold;
+        }
+
+        .message {
+            padding: 12px 14px;
+            border-radius: 12px;
+            margin-top: 14px;
+            background: rgba(255,255,255,0.08);
+            border-left: 4px solid #4cc9f0;
+            color: #eaf8ff;
+        }
+
+        .error {
+            background: rgba(255, 77, 109, 0.18);
+            color: #ffb3c1;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,77,109,0.3);
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: 0.2s ease;
+        }
+
+        .primary {
+            background: linear-gradient(90deg, #00b4d8, #0077b6);
+            color: white;
+        }
+
+        .primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(0,180,216,.35);
+        }
+
+        .secondary {
+            background: rgba(255,255,255,0.12);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+
+        .secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        ul {
+            padding-left: 18px;
+            color: #dbeafe;
+        }
+
+        p {
+            color: #e6f4ff;
+        }
+
+        hr {
+            border: none;
+            height: 1px;
+            background: rgba(255,255,255,0.12);
+            margin: 20px 0;
+        }
+
+        .player-row {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+            margin-bottom: 10px;
+        }
+
+        .board-legend {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            font-size: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #dbeafe;
+        }
+
+        .legend-box {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .legend-water {
+            background: linear-gradient(180deg, #4cc9f0, #0077b6);
+        }
+
+        .legend-ship {
+            background: linear-gradient(180deg, #6c757d, #343a40);
+        }
+
+        @media (max-width: 980px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .board {
+                grid-template-columns: repeat(10, 36px);
+            }
+
+            .cell {
+                width: 36px;
+                height: 36px;
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="card">
+        <h1>⚓ Preparación de partida</h1>
+        <p><strong>Partida:</strong> <span th:text="${game.name}"></span></p>
+        <p><strong>Código:</strong> <span th:text="${game.code}"></span></p>
+        <p><strong>Estado:</strong> <span th:text="${game.status}"></span></p>
+        <div id="liveMessage" class="message">Conectando al canal en tiempo real...</div>
+    </div>
+
+    <div class="layout">
+        <div class="card">
+            <h2>🌊 Tu tablero</h2>
+
+            <p th:if="${board.ready}" class="status-ok">Tu tablero ya está guardado. Esperando al otro jugador...</p>
+            <p th:unless="${board.ready}" class="status-wait">Aún no has guardado tu flota.</p>
+
+            <div class="controls">
+                <label>
+                    Orientación:
+                    <select id="orientation">
+                        <option value="HORIZONTAL">Horizontal</option>
+                        <option value="VERTICAL">Vertical</option>
+                    </select>
+                </label>
+
+                <button type="button" class="secondary" id="clearBoardBtn">🧹 Limpiar tablero</button>
+            </div>
+
+            <div class="ships" id="shipSelector"></div>
+
+            <div class="board-wrapper">
+                <div class="board" id="board"></div>
+            </div>
+
+            <div class="board-legend">
+                <div class="legend-item">
+                    <div class="legend-box legend-water"></div>
+                    <span>Mar</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box legend-ship"></div>
+                    <span>Barco</span>
+                </div>
+            </div>
+
+            <form th:action="@{/games/{gameId}/setup(gameId=${game.id})}" method="post" id="setupForm" style="margin-top:16px;">
+                <input type="hidden" name="shipsJson" id="shipsJson">
+                <button type="submit" class="primary" id="saveBtn">💾 Guardar colocación</button>
+            </form>
+
+            <div th:if="${error}" class="error" th:text="${error}"></div>
+        </div>
+
+        <div class="card">
+            <h2>👥 Estado de jugadores</h2>
+            <div id="playersStatus">
+                <div th:each="b : ${boards}" class="player-row">
+                    <p th:attr="data-player-id=${b.player.id}" style="margin:0;">
+                        <strong th:text="${b.player.name}"></strong>:
+                        <span th:if="${b.ready}" class="status-ok player-state">Listo</span>
+                        <span th:unless="${b.ready}" class="status-wait player-state">Pendiente</span>
+                    </p>
+                </div>
+            </div>
+
+            <hr>
+
+            <h3>🚢 Flota obligatoria</h3>
+            <ul>
+                <li>1 barco grande de 4 celdas</li>
+                <li>2 barcos medianos de 2 celdas</li>
+                <li>3 barcos pequeños de 1 celda</li>
+            </ul>
+
+            <h3>📘 Instrucciones</h3>
+            <ul>
+                <li>Selecciona un barco pendiente</li>
+                <li>Elige orientación si procede</li>
+                <li>Haz click en la casilla inicial</li>
+                <li>Cuando completes la flota, pulsa Guardar</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const gameId = [[${game.id}]];
+    const currentBoardReady = [[${board.ready}]];
+
+    const fleetTemplate = [
+        { id: "LARGE_1", type: "LARGE", size: 4, label: "🚢 Grande (4)" },
+        { id: "MEDIUM_1", type: "MEDIUM", size: 2, label: "⛴️ Mediano 1 (2)" },
+        { id: "MEDIUM_2", type: "MEDIUM", size: 2, label: "⛴️ Mediano 2 (2)" },
+        { id: "SMALL_1", type: "SMALL", size: 1, label: "🛶 Pequeño 1 (1)" },
+        { id: "SMALL_2", type: "SMALL", size: 1, label: "🛶 Pequeño 2 (1)" },
+        { id: "SMALL_3", type: "SMALL", size: 1, label: "🛶 Pequeño 3 (1)" }
+    ];
+
+    let selectedShipId = null;
+    let placements = [];
+
+    const boardEl = document.getElementById("board");
+    const shipSelectorEl = document.getElementById("shipSelector");
+    const orientationEl = document.getElementById("orientation");
+    const shipsJsonEl = document.getElementById("shipsJson");
+    const setupFormEl = document.getElementById("setupForm");
+    const liveMessageEl = document.getElementById("liveMessage");
+    const clearBoardBtn = document.getElementById("clearBoardBtn");
+    const saveBtn = document.getElementById("saveBtn");
+
+    function renderShipSelector() {
+        shipSelectorEl.innerHTML = "";
+
+        fleetTemplate.forEach(ship => {
+            const alreadyPlaced = placements.some(p => p.id === ship.id);
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "ship-btn";
+            btn.textContent = ship.label;
+
+            if (selectedShipId === ship.id) btn.classList.add("selected");
+            if (alreadyPlaced) btn.classList.add("used");
+
+            btn.disabled = alreadyPlaced || currentBoardReady;
+
+            btn.addEventListener("click", () => {
+                selectedShipId = ship.id;
+                renderShipSelector();
+                setLiveMessage("Has seleccionado: " + ship.label);
+            });
+
+            shipSelectorEl.appendChild(btn);
+        });
+    }
+
+    function renderBoard() {
+        boardEl.innerHTML = "";
+        const letters = "ABCDEFGHIJ";
+
+        for (let row = 0; row < 10; row++) {
+            for (let col = 0; col < 10; col++) {
+                const cell = document.createElement("div");
+                cell.className = "cell";
+                cell.dataset.row = row;
+                cell.dataset.col = col;
+                cell.textContent = letters[col] + (row + 1);
+
+                const occupied = placements.some(p => shipOccupiesCell(p, row, col));
+                if (occupied) {
+                    cell.classList.add("ship");
+                    cell.textContent = "";
+                }
+
+                if (!currentBoardReady) {
+                    cell.addEventListener("click", () => placeSelectedShip(row, col));
+                }
+
+                boardEl.appendChild(cell);
+            }
+        }
+    }
+
+    function shipOccupiesCell(placement, row, col) {
+        const size = getShipSize(placement.type);
+
+        for (let i = 0; i < size; i++) {
+            const r = placement.orientation === "VERTICAL" ? placement.row + i : placement.row;
+            const c = placement.orientation === "HORIZONTAL" ? placement.col + i : placement.col;
+
+            if (r === row && c === col) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function getShipSize(type) {
+        if (type === "LARGE") return 4;
+        if (type === "MEDIUM") return 2;
+        return 1;
+    }
+
+    function placeSelectedShip(row, col) {
+        if (!selectedShipId) {
+            setLiveMessage("⚠️ Selecciona primero un barco pendiente.");
+            return;
+        }
+
+        const ship = fleetTemplate.find(s => s.id === selectedShipId);
+        const orientation = ship.size === 1 ? "HORIZONTAL" : orientationEl.value;
+
+        const candidate = {
+            id: ship.id,
+            type: ship.type,
+            row,
+            col,
+            orientation
+        };
+
+        if (!isValidPlacement(candidate)) {
+            setLiveMessage("❌ Ese barco no cabe o se solapa con otro.");
+            return;
+        }
+
+        placements.push(candidate);
+        selectedShipId = null;
+        renderShipSelector();
+        renderBoard();
+        setLiveMessage("✅ Barco colocado correctamente.");
+    }
+
+    function isValidPlacement(candidate) {
+        const size = getShipSize(candidate.type);
+
+        for (let i = 0; i < size; i++) {
+            const r = candidate.orientation === "VERTICAL" ? candidate.row + i : candidate.row;
+            const c = candidate.orientation === "HORIZONTAL" ? candidate.col + i : candidate.col;
+
+            if (r < 0 || r > 9 || c < 0 || c > 9) {
+                return false;
+            }
+
+            const collision = placements.some(existing => shipOccupiesCell(existing, r, c));
+            if (collision) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    function setLiveMessage(text) {
+        liveMessageEl.textContent = text;
+    }
+
+    clearBoardBtn.addEventListener("click", () => {
+        if (currentBoardReady) return;
+        placements = [];
+        selectedShipId = null;
+        renderShipSelector();
+        renderBoard();
+        setLiveMessage("🧹 Tablero limpiado.");
+    });
+
+    setupFormEl.addEventListener("submit", (e) => {
+        if (currentBoardReady) {
+            e.preventDefault();
+            return;
+        }
+
+        if (placements.length !== 6) {
+            e.preventDefault();
+            setLiveMessage("⚠️ Debes colocar los 6 barcos antes de guardar.");
+            return;
+        }
+
+        const payload = {
+            ships: placements.map(p => ({
+                type: p.type,
+                row: p.row,
+                col: p.col,
+                orientation: p.orientation
+            }))
+        };
+
+        shipsJsonEl.value = JSON.stringify(payload);
+    });
+
+    renderShipSelector();
+    renderBoard();
+
+    const socket = new SockJS('/ws');
+    const stompClient = Stomp.over(socket);
+
+    stompClient.connect({}, function () {
+        setLiveMessage("🟢 Conectado. Esperando cambios del rival...");
+
+        stompClient.subscribe('/topic/game/' + gameId, function (message) {
+            const data = JSON.parse(message.body);
+
+            if (data.type === 'PLAYER_READY') {
+                setLiveMessage(data.content);
+                updatePlayerReadyState(data.playerId);
+            }
+
+            if (data.type === 'GAME_START') {
+                setLiveMessage("🚀 Los dos jugadores están listos. Entrando en la partida...");
+                window.location.href = '/games/' + gameId + '/play';
+            }
+        });
+    }, function () {
+        setLiveMessage("🔴 No se pudo conectar al canal en tiempo real.");
+    });
+
+    function updatePlayerReadyState(playerId) {
+        const row = document.querySelector('[data-player-id="' + playerId + '"]');
+        if (!row) return;
+
+        const state = row.querySelector('.player-state');
+        if (!state) return;
+
+        state.textContent = 'Listo';
+        state.className = 'status-ok player-state';
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Crear partida</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #ffffff;
+
+      /* FONDO VERDE 3 TONOS */
+      background: linear-gradient(180deg, #031f1c 0%, #0a7a5a 50%, #6ee7b7 100%);
+      background-attachment: fixed;
+
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    header {
+      background: rgba(9, 167, 72, 0.85);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.25);
+    }
+
+    .header-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* MAIN */
+    .main-content {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(4, 52, 45, 0.88);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 30px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.35);
+      backdrop-filter: blur(6px);
+    }
+
+    .card h1 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-size: 2rem;
+      color: #ffffff;
+    }
+
+    .subtitle {
+      margin-top: 0;
+      margin-bottom: 24px;
+      color: #d1fae5;
+      line-height: 1.5;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      color: #ecfdf5;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      outline: none;
+      background: rgba(255,255,255,0.08);
+      color: #ffffff;
+      font-size: 1rem;
+    }
+
+    input::placeholder {
+      color: rgba(255,255,255,0.55);
+    }
+
+    input:focus {
+      border-color: #6ee7b7;
+      box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.18);
+    }
+
+    .error {
+      color: #fecdd3;
+      font-size: 14px;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 700;
+      transition: 0.2s ease;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #10b981, #047857);
+      color: white;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(16,185,129,.35);
+    }
+
+    .btn-back {
+      background: rgba(255,255,255,0.10);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .btn-back:hover {
+      background: rgba(255,255,255,0.18);
+    }
+
+    /* FOOTER */
+    footer {
+      background: rgba(9, 167, 72, 0.85);
+      border-top: 1px solid rgba(255,255,255,0.10);
+      padding: 16px 20px;
+      text-align: center;
+      color: #d1fae5;
+      font-size: 0.95rem;
+      margin-top: auto;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 600px) {
+      .header-container {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .header-actions {
+        justify-content: stretch;
+      }
+
+      .header-actions a {
+        text-align: center;
+        width: 100%;
+      }
+
+      .card {
+        padding: 22px;
+      }
+
+      .card h1 {
+        font-size: 1.7rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-container">
+    <div class="logo">⚓ Batalla Naval</div>
+
+    <div class="header-actions">
+      <a th:href="@{/games}" class="btn btn-back">⬅ Volver a partidas</a>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main-content">
+  <div class="card">
+    <h1>🎮 Crear partida</h1>
+    <p class="subtitle">
+      Crea una nueva partida y comparte el código con otro jugador para empezar la batalla.
+    </p>
+
+    <form th:action="@{/games/create}" th:object="${createGameDto}" method="post">
+      <div class="field">
+        <label for="name">Nombre de la partida</label>
+        <input type="text" id="name" th:field="*{name}" placeholder="Ej: Batalla épica">
+
+        <div class="error"
+             th:if="${#fields.hasErrors('name')}"
+             th:errors="*{name}">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">🚀 Crear partida</button>
+    </form>
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer>
+  © 2026 Batalla Naval - Proyecto Spring Boot + Thymeleaf + WebSocket
+</footer>
+
+</body>
+</html>
